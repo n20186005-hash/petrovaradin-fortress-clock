@@ -6,6 +6,7 @@ import type { Locale } from '@/i18n/routing';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { lodgingByArea, visitByAccess, visitBySlug } from '@/data/nearby-visit';
+import { fortressWalk } from '@/data/fortress-walk';
 import guides from '@/data/nearby-guides.json';
 import { areaInfo, nearbyMetadata, operators, places } from '@/data/nearby';
 
@@ -21,7 +22,8 @@ export async function generateMetadata({ params }: Props) {
   const place = places.find((entry) => entry.slug === slug);
   if (!place) notFound();
 
-  return nearbyMetadata(locale, `/nearby/${slug}`, place.name[locale], place.description[locale]);
+  const walk = slug === 'fortress' ? fortressWalk[locale] : undefined;
+  return nearbyMetadata(locale, `/nearby/${slug}`, walk?.title ?? place.name[locale], walk?.intro ?? place.description[locale]);
 }
 
 const copy = {
@@ -68,6 +70,7 @@ export default async function AttractionPage({ params }: Props) {
   const place = places.find((entry) => entry.slug === slug);
   if (!place) notFound();
 
+  const walk = slug === 'fortress' ? fortressWalk[locale] : undefined;
   const t = copy[locale];
   const guide = guides[place.slug as keyof typeof guides];
   const start = places.find((entry) => entry.slug === guide.start);
@@ -116,12 +119,40 @@ export default async function AttractionPage({ params }: Props) {
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10">
           <section className="mb-8">
             <h2 className={heading}>{t.intro}</h2>
-            <p className="text-lg leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{place.description[locale]}</p>
+            {walk && (
+              <>
+                <p className="mb-5 text-lg leading-relaxed">{walk.intro}</p>
+                <h3 className="mb-4 text-xl font-semibold">{walk.heading}</h3>
+                <ol className="list-decimal space-y-4 pl-5">
+                  {walk.steps.map(([label, body]) => (
+                    <li key={label}>
+                      <strong>{label}</strong>
+                      <p className="mt-1 leading-relaxed">{body}</p>
+                    </li>
+                  ))}
+                </ol>
+                <a href="https://novisad.travel/en/petrovaradinska-tvrdjava-mapa/"
+                  className="my-5 inline-block underline underline-offset-4" style={{ color: 'var(--accent)' }}>
+                  {walk.map}
+                </a>
+                <p className="mb-5">
+                  {zh ? '沿途参考：' : 'Along the walk: '}
+                  <Link href={{ pathname: '/nearby/[slug]', params: { slug: 'st-george-petrovaradin' } }} className="underline underline-offset-4">
+                    {zh ? '圣乔治教堂' : 'St George’s Church'}
+                  </Link>
+                  {' · '}
+                  <Link href={{ pathname: '/nearby/[slug]', params: { slug: 'underground-galleries' } }} className="underline underline-offset-4">
+                    {zh ? '地下军事廊道导览' : 'Underground military galleries tour'}
+                  </Link>
+                </p>
+              </>
+            )}
+            <p className="text-lg leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{walk?.description ?? place.description[locale]}</p>
           </section>
           <div className="grid md:grid-cols-2 gap-5 mb-8">
             <section className="rounded-xl border p-6" style={sectionStyle}>
               <h2 className={heading}>{t.plan}</h2>
-              <p>{place.visitTip[locale]}</p>
+              <p>{walk?.visitTip ?? place.visitTip[locale]}</p>
             </section>
             <section className="rounded-xl border p-6" style={sectionStyle}>
               <h2 className={heading}>{t.features}</h2>
@@ -227,6 +258,12 @@ export default async function AttractionPage({ params }: Props) {
           </div>
           <section className="mt-8">
             <h2 className={heading}>{t.faq}</h2>
+            {walk?.faq.map(([question, answer]) => (
+              <details key={question} className="rounded-xl border p-5 mb-3" style={sectionStyle}>
+                <summary className="cursor-pointer font-semibold">{question}</summary>
+                <p className="mt-3">{answer}</p>
+              </details>
+            ))}
             <details className="rounded-xl border p-5 mb-3" style={sectionStyle}>
               <summary className="cursor-pointer font-semibold">{guide.faq[locale].question}</summary>
               <p className="mt-3">{guide.faq[locale].answer}</p>
